@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# CI configuration for the Coral NPU (google-coral/coralnpu) highmem Verilator testbench.
+
+# Disabled until the suites pass on the pinned commit in install-coralnpu.sh.
+ci_enabled: false
+
+exclude_extensions:
+  # FENCE decodes only with fm, rs1 and rd all zero; other encodings raise an illegal-instruction
+  # exception, but the unprivileged specification requires base implementations to ignore them:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/hdl/chisel/src/coralnpu/scalar/Decode.scala#L1288
+  - I-fence
+
+apt_packages: "liblz4-dev"
+install_script: ".github/scripts/install-coralnpu.sh"
+setup_script: ".github/scripts/setup-coralnpu.sh"

@@ -1,0 +1,1 @@
+run-coralnpu.sh {debug:--trace __TRACEFILE__} --elf
