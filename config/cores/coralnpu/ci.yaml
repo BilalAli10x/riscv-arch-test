@@ -9,6 +9,19 @@ exclude_extensions:
   # exception, but the unprivileged specification requires base implementations to ignore them:
   # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/hdl/chisel/src/coralnpu/scalar/Decode.scala#L1288
   - I-fence
+  # Zba is listed in doc/overview.md, but the decoder has no sh1add, sh2add or sh3add, so they raise
+  # an illegal-instruction exception:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/hdl/chisel/src/coralnpu/scalar/Decode.scala#L1340-L1380
+  - Zba
+  # The test stores new instructions to code memory. The ITCM cannot be written by the LSU, which is
+  # also how sail.json describes it, so the store faults:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/hdl/chisel/src/coralnpu/CoreAxi.scala#L388
+  - Zifencei
+  # rvmodel_macros.h does not define STANDARD_SM_SUPPORTED (see README.md), so the privileged suites,
+  # which need ACT's M-mode trap handler, cannot run.
+  - Sm
+  - Exceptions
+  - InterruptsSm
 
 apt_packages: "liblz4-dev"
 install_script: ".github/scripts/install-coralnpu.sh"

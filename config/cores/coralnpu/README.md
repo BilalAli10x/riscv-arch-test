@@ -53,6 +53,19 @@ exits 0 when its cycle limit is reached; `run-coralnpu.sh` reports that case as 
 
 ## Results
 
-On the commit pinned in `install-coralnpu.sh`, 38 of the 39 `I` tests pass. `I-fence-00` fails
-because FENCE with nonzero `fm`, `rs1` or `rd` raises an illegal-instruction exception; see
-`ci.yaml`.
+On the commit pinned in `install-coralnpu.sh`, all 168 tests in the suites that run pass:
+`I` (38), `M` (8), `Zmmul` (4), `F` (80), `Zbb` (18), `Zfbfmin` (6), `Zicclsm` (7), `Zicsr` (6) and
+`ZicsrF` (1). `ci.yaml` lists the excluded suites and the reason for each:
+
+- `I-fence`: FENCE with nonzero `fm`, `rs1` or `rd` raises an illegal-instruction exception.
+- `Zba`: listed in Coral NPU's documentation, but `sh1add`, `sh2add` and `sh3add` are not decoded.
+- `Zifencei`: the test writes instructions to the ITCM, which the LSU cannot write.
+- `Sm`, `Exceptions`, `InterruptsSm`: need a standard M-mode; see [Machine mode](#machine-mode).
+
+To run the same set:
+
+```bash
+.github/scripts/install-coralnpu.sh ~/coralnpu-sim
+export PATH=~/coralnpu-sim/bin:$PWD/.github/scripts:$PATH
+EXCLUDE_EXTENSIONS=I-fence,Zba,Zifencei,Sm,Exceptions,InterruptsSm make coralnpu-rv32imf-zve32f
+```
