@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=https://riscv.github.io/riscv-unified-db/schemas/config_schema.json
+# Coral NPU (Google Research), RvvCoreMiniHighmemAxi, RV32 scalar + FPU + RVV (Zve32f).
+# Source references are to https://github.com/google-coral/coralnpu, hdl/chisel/src/coralnpu/.
+# Stage 1: scalar extensions only. Vector extensions (Zve32x, Zve32f, Zvl128b, Zvfbfmin,
+# Zvfbfwma) and Sdtrig are added in a later revision.
+---
+$schema: config_schema.json#
+kind: architecture configuration
+type: fully configured
+name: coralnpu-rv32imf-zve32f
+description: Coral NPU RvvCoreMini (highmem) - RV32IMF + Zba/Zbb/Zfbfmin, M-mode only
+implemented_extensions:
+  - { name: I, version: "= 2.1" }
+  - { name: M, version: "= 2.0" }
+  - { name: Zmmul, version: "= 1.0.0" }
+  - { name: F, version: "= 2.2.0" }
+  - { name: Zba, version: "= 1.0.0" }
+  - { name: Zbb, version: "= 1.0.0" }
+  - { name: Zfbfmin, version: "= 1.0.0" }
+  - { name: Zicclsm, version: "= 1.0.0" }
+  - { name: Zicsr, version: "= 2.0" }
+  - { name: Zifencei, version: "= 2.0" }
+  - { name: Sm, version: "= 1.12.0" }
+params:
+  MXLEN: 32
+  PHYS_ADDR_WIDTH: 32
+  NON_STANDARD_EXTENSION_IMPLEMENTED: true # Csr.scala:334 misa sets bit 23 (X)
+  MISA_CSR_IMPLEMENTED: true
+  MUTABLE_MISA_M: false # Csr.scala:338 misa is RegInit, never written
+  MUTABLE_MISA_F: false
+  M_MODE_ENDIANNESS: little
+  TRAP_ON_ECALL_FROM_M: true
+  TRAP_ON_EBREAK: true
+  TRAP_ON_UNIMPLEMENTED_INSTRUCTION: true
+  TRAP_ON_RESERVED_INSTRUCTION: true
+  TRAP_ON_UNIMPLEMENTED_CSR: true
+  TRAP_ON_ILLEGAL_WLRL: false
+  REPORT_VA_IN_MTVAL_ON_BREAKPOINT: false # FaultManager.scala:138 mtval 0 for ebreak
+  REPORT_VA_IN_MTVAL_ON_LOAD_MISALIGNED: false # misaligned load/store handled in hardware (Zicclsm)
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_MISALIGNED: false
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_MISALIGNED: true # FaultManager.scala:145-146 jal/jalr target
+  REPORT_VA_IN_MTVAL_ON_LOAD_ACCESS_FAULT: true # FaultManager.scala:141 memory_fault addr
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_ACCESS_FAULT: true # FaultManager.scala:142
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_ACCESS_FAULT: false # FaultManager.scala:150 mtval 0
+  REPORT_ENCODING_IN_MTVAL_ON_ILLEGAL_INSTRUCTION: true # FaultManager.scala:148 undef inst
+  MTVAL_WIDTH: 32
+  MISALIGNED_LDST: true # Zicclsm, listed in Spike ISA string (third_party/spike.BUILD)
+  MISALIGNED_LDST_EXCEPTION_PRIORITY: low
+  MISALIGNED_MAX_ATOMICITY_GRANULE_SIZE: 0
+  MISALIGNED_SPLIT_STRATEGY: custom # ASSUMED, not checked in RTL
+  VENDOR_ID_BANK: 8 # Csr.scala:345 mvendorid = 0x426 -> bank 8, offset 0x26
+  VENDOR_ID_OFFSET: 0x26
+  MARCHID_IMPLEMENTED: false # Csr.scala:348 marchid reads 0
+  MIMPID_IMPLEMENTED: false # Csr.scala:349 mimpid reads 0
+  MTVEC_MODES: [0] # Csr.scala:591 mode bits forced to 0
+  MTVEC_ACCESS: rw
+  MTVEC_ILLEGAL_WRITE_BEHAVIOR: custom # base written, mode forced to direct
+  MTVEC_BASE_ALIGNMENT_DIRECT: 4
+  # Interrupts: the RTL has MEIE/MSIE/MTIE (Csr.scala:651, mie mask 0x888), but Coral has no CLINT
+  # and its Verilator testbench has no memory behind the AXI manager, so ACT setup code that writes
+  # MTIMECMP takes a store access fault and loops. Declared not implemented until the testbench
+  # gets a CLINT model; interrupt and mie tests are out of scope for this config.
+  MEI_INTR_IMPL: false
+  MSI_INTR_IMPL: false
+  MTI_INTR_IMPL: false
+  WFI_U_MODE: false
+  WFI_FINITE: false
+  PRECISE_SYNCHRONOUS_EXCEPTIONS: true
+  PMA_GRANULARITY: 2
+  MSTATUS_FS_LEGAL_VALUES: [0, 1, 2, 3] # Csr.scala:353,613 fs register, written by csrw
+  HW_MSTATUS_FS_DIRTY_UPDATE: precise # ASSUMED, Csr.scala:613 float_dirty_event
+  MCOUNTINHIBIT_IMPLEMENTED: false # no mcountinhibit CSR in Csr.scala
+  NUM_PMP_ENTRIES: 0
+  CONFIG_PTR_ADDRESS: 0
+  HPM_COUNTER_EN:
+    [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]
+  MCOUNTENABLE_EN:
+    [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]
