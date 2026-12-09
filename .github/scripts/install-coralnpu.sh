@@ -4,7 +4,6 @@
 # Usage: install-coralnpu.sh <install-dir>
 # Cache key derives from sha256(this file); bump the pins below to invalidate.
 # Needs git, curl, a C++17 compiler, Bazel (Bazelisk is downloaded if absent), and the lz4 headers.
-# Set CORALNPU_BAZELRC to a file to install it as the checkout's .bazelrc.user (local fixes).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -35,9 +34,6 @@ git init -q "$INSTALL_DIR/coralnpu"
   git fetch -q --depth 1 origin "$CORALNPU_COMMIT"
   git checkout -q FETCH_HEAD
 )
-if [ -n "${CORALNPU_BAZELRC:-}" ]; then
-  cp "$CORALNPU_BAZELRC" "$INSTALL_DIR/coralnpu/.bazelrc.user"
-fi
 
 # 3. Build the simulator and copy it out of the Bazel tree. It links only system libraries.
 (
