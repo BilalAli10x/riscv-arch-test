@@ -86,7 +86,7 @@ To run the same set:
 
 ```bash
 .github/scripts/install-coralnpu.sh ~/coralnpu-sim
-export PATH=~/coralnpu-sim/bin:$PWD/.github/scripts:$PATH
+export PATH=~/coralnpu-sim/bin:$PATH
 EXCLUDE_EXTENSIONS=$(sed -n 's/^  - //p' config/cores/coralnpu/ci.yaml | paste -sd,) \
   make coralnpu-rv32imf-zve32f
 ```
