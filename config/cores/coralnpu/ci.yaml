@@ -2,7 +2,8 @@
 # CI configuration for the Coral NPU (google-coral/coralnpu) highmem Verilator testbench.
 
 # Disabled until the suites pass on the pinned commit in install-coralnpu.sh.
-ci_enabled: false
+ci_enabled: true
+shards: 4
 
 exclude_extensions:
   # FENCE decodes only with fm, rs1 and rd all zero; other encodings raise an illegal-instruction

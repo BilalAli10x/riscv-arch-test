@@ -154,6 +154,8 @@ def _warm_udb_outputs(config_dir: Path, workdir: Path) -> None:
     """
     config_files: list[Path] = []
     for sim_ci_yaml in sorted(config_dir.rglob("*/ci.yaml")):
+        if sim_ci_yaml.parent.name != "coralnpu":  # TRIAL ONLY: run Coral NPU alone
+            continue
         sim_config = load_simulator_ci_yaml(sim_ci_yaml)
         if not sim_config.get("ci_enabled", True):
             continue
@@ -179,6 +181,8 @@ def discover_configs(config_dir: Path, workdir: Path | None = None) -> list[dict
     for sim_ci_yaml in sorted(config_dir.rglob("*/ci.yaml")):
         sim_dir = sim_ci_yaml.parent
         sim_name = sim_dir.name
+        if sim_name != "coralnpu":  # TRIAL ONLY: run Coral NPU alone
+            continue
 
         sim_config = load_simulator_ci_yaml(sim_ci_yaml)
 
