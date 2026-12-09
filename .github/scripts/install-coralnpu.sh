@@ -7,6 +7,7 @@
 # Set CORALNPU_BAZELRC to a file to install it as the checkout's .bazelrc.user (local fixes).
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="${1:?Usage: install-coralnpu.sh <install-dir>}"
 mkdir -p "$INSTALL_DIR/bin"
 INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd)"
@@ -48,4 +49,7 @@ fi
 )
 
 "$INSTALL_DIR/bin/coralnpu_rvv_highmem_sim" --help >/dev/null 2>&1 || true
+
+# 4. Install the per-test runner that run_cmd.txt calls.
+install -m 0755 "$SCRIPT_DIR/run-coralnpu.sh" "$INSTALL_DIR/bin/run-coralnpu.sh"
 echo "install-coralnpu.sh: installed $INSTALL_DIR/bin/coralnpu_rvv_highmem_sim"
