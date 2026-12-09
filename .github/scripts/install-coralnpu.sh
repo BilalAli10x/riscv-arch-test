@@ -41,8 +41,8 @@ fi
 # 3. Build the simulator and copy it out of the Bazel tree. It links only system libraries.
 (
   cd "$INSTALL_DIR/coralnpu"
-  "$BAZEL" build --noshow_progress "$TARGET"
-  install -m 755 "$("$BAZEL" cquery --output=files "$TARGET" 2>/dev/null)" \
+  "$BAZEL" build -c opt --noshow_progress "$TARGET"
+  install -m 755 "$("$BAZEL" cquery -c opt --output=files "$TARGET" 2>/dev/null)" \
     "$INSTALL_DIR/bin/coralnpu_rvv_highmem_sim"
   "$BAZEL" shutdown
 )
