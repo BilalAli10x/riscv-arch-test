@@ -22,6 +22,28 @@ exclude_extensions:
   - Sm
   - Exceptions
   - InterruptsSm
+  # The test changes mstatus.FS through a T-SBI call, which needs ACT's M-mode trap handler.
+  - Zve32f-vfmv.f.s
+  # With vl = 0, vmv.s.x, vfmv.s.f and the reductions still write element 0 of vd. RVV 1.0 requires
+  # them to leave vd unchanged when vl = 0.
+  - Zve32f-vfmv.s.f
+  - Zve32f-vfredosum.vs
+  - Zve32f-vfredusum.vs
+  - Zve32f-vfredmax.vs
+  - Zve32f-vfredmin.vs
+  - Zve32x-vmv.s.x
+  - Zve32x-vwredsum.vs
+  - Zve32x-vwredsumu.vs
+  # Same vl = 0 issue. These tests are also split in two, and the second part, which holds the
+  # vl = 0 cases, does not fit in the 1 MiB DTCM.
+  - Zve32x-vredand.vs
+  - Zve32x-vredmax.vs
+  - Zve32x-vredmaxu.vs
+  - Zve32x-vredmin.vs
+  - Zve32x-vredminu.vs
+  - Zve32x-vredor.vs
+  - Zve32x-vredsum.vs
+  - Zve32x-vredxor.vs
 
 apt_packages: "liblz4-dev"
 install_script: ".github/scripts/install-coralnpu.sh"

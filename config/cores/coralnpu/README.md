@@ -13,10 +13,10 @@ Zfbfmin) with an RVV unit (Zve32x/Zve32f, VLEN 128). The configuration
 
 The highmem build has separate tightly-coupled memories:
 
-| Region | Base          | Size | Use                                               |
-| ------ | ------------- | ---- | ------------------------------------------------- |
+| Region | Base          | Size | Use                                                            |
+| ------ | ------------- | ---- | -------------------------------------------------------------- |
 | ITCM   | `0x0000_0000` | 1 MB | Code and read-only data. The LSU can read it but not write it. |
-| DTCM   | `0x0010_0000` | 1 MB | `tohost`, data, BSS and stack. Not executable.     |
+| DTCM   | `0x0010_0000` | 1 MB | Data, BSS and stack. Not executable.                           |
 
 `link.ld` and the `memory.regions` in `sail.json` describe the same split. Sail requires
 `MainMemory` to be writable, so the ITCM is an `IOMemory` region there.
@@ -28,6 +28,14 @@ The highmem build has separate tightly-coupled memories:
 requires at least as read-only zero. Accessing them raises an illegal-instruction exception, and
 the standard M-mode setup clears `mhpmevent3`-`31`. ACT therefore runs the unprivileged suites
 without its trap handler, and the privileged suites are not run.
+
+## Vector CSR
+
+Coral NPU implements `vstart`, `vxsat` and `vxrm` but not `vcsr`, which RVV 1.0 requires. ACT
+writes `vcsr` in its vector setup, and the fixed-point tests set `vxrm` with `csrsi`/`csrci vcsr`.
+`RVMODEL_BOOT` installs a trap handler that emulates only these accesses (CSRRW, CSRRS, CSRRC and
+their immediate forms on `vcsr`, with `rd` = `x0` and an immediate or `x0` source) through `vxrm`
+and `vxsat`. Any other trap ends the test as a failure.
 
 ## Interrupts
 
@@ -53,19 +61,32 @@ exits 0 when its cycle limit is reached; `run-coralnpu.sh` reports that case as 
 
 ## Results
 
-On the commit pinned in `install-coralnpu.sh`, all 168 tests in the suites that run pass:
-`I` (38), `M` (8), `Zmmul` (4), `F` (80), `Zbb` (18), `Zfbfmin` (6), `Zicclsm` (7), `Zicsr` (6) and
-`ZicsrF` (1). `ci.yaml` lists the excluded suites and the reason for each:
+On the commit pinned in `install-coralnpu.sh`, all 747 tests in the suites that run pass:
+
+| Suite   | Tests | Suite     | Tests | Suite      | Tests |
+| ------- | ----- | --------- | ----- | ---------- | ----- |
+| `I`     | 38    | `Zbb`     | 18    | `Zve32x`   | 509   |
+| `M`     | 8     | `Zfbfmin` | 6     | `Zve32f`   | 66    |
+| `Zmmul` | 4     | `Zicclsm` | 7     | `Zvfbfmin` | 2     |
+| `F`     | 80    | `Zicsr`   | 6     | `Zvfbfwma` | 2     |
+|         |       | `ZicsrF`  | 1     |            |       |
+
+`ci.yaml` lists the excluded suites and tests and the reason for each:
 
 - `I-fence`: FENCE with nonzero `fm`, `rs1` or `rd` raises an illegal-instruction exception.
 - `Zba`: listed in Coral NPU's documentation, but `sh1add`, `sh2add` and `sh3add` are not decoded.
 - `Zifencei`: the test writes instructions to the ITCM, which the LSU cannot write.
 - `Sm`, `Exceptions`, `InterruptsSm`: need a standard M-mode; see [Machine mode](#machine-mode).
+- `Zve32f-vfmv.f.s`: changes `mstatus.FS` through a T-SBI call, which needs the M-mode trap handler.
+- `vmv.s.x`, `vfmv.s.f`, `vwredsum[u].vs` and the `vred*`/`vfred*` reductions: with `vl` = 0 they
+  write element 0 of `vd`, which RVV 1.0 forbids. The second part of each `vred*.vs` test also
+  does not fit in the DTCM.
 
 To run the same set:
 
 ```bash
 .github/scripts/install-coralnpu.sh ~/coralnpu-sim
 export PATH=~/coralnpu-sim/bin:$PWD/.github/scripts:$PATH
-EXCLUDE_EXTENSIONS=I-fence,Zba,Zifencei,Sm,Exceptions,InterruptsSm make coralnpu-rv32imf-zve32f
+EXCLUDE_EXTENSIONS=$(sed -n 's/^  - //p' config/cores/coralnpu/ci.yaml | paste -sd,) \
+  make coralnpu-rv32imf-zve32f
 ```

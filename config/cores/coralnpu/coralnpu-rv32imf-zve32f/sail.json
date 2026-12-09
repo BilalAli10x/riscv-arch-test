@@ -101,7 +101,7 @@
     },
     "mstatus": {
       "fs_legal_states": "ExtContext_FourState",
-      "vs_legal_states": "ExtContext_Off"
+      "vs_legal_states": "ExtContext_FourState"
     },
     "privileged_isa_version": "Privileged_ISA_1_12"
   },
@@ -324,9 +324,9 @@
     },
     "V": {
       "mutable_misa": false,
-      "support_level": "Disabled",
+      "support_level": "Float_single",
       "vlen_exp": 7,
-      "elen_exp": 6,
+      "elen_exp": 5,
       "vl_use_ceil": false,
       "reserved_behavior": {
         "illegal_vtype": "IllegalVtype_SetVill",
@@ -604,10 +604,10 @@
       "supported": false
     },
     "Zvfbfmin": {
-      "supported": false
+      "supported": true
     },
     "Zvfbfwma": {
-      "supported": false
+      "supported": true
     },
     "Zvfh": {
       "supported": false
