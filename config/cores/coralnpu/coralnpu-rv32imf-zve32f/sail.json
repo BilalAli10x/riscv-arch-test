@@ -16,7 +16,7 @@
     "writable_fiom": true,
     "writable_hpm_counters": {
       "len": 32,
-      "value": "0x00000008"
+      "value": "0x00000000"
     },
     "scounteren_writable_bits": {
       "len": 32,
@@ -335,8 +335,8 @@
       "max_index_eew_exp": 5,
       "vstart": {
         "zero_required": {
-          "arith": true,
-          "scalar_move": true
+          "arith": false,
+          "scalar_move": false
         }
       }
     },
