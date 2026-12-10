@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# CI configuration for the Coral NPU (google-coral/coralnpu) highmem Verilator testbench.
+
+ci_enabled: true
+# The vector suites are slow on the Verilator model; split the run across four runners.
+shards: 4
+
+exclude_extensions:
+  # FENCE decodes only with fm, rs1 and rd all zero; other encodings raise an illegal-instruction
+  # exception, but the unprivileged specification requires base implementations to ignore them:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/hdl/chisel/src/coralnpu/scalar/Decode.scala#L1288
+  - I-fence
+  # Zba is listed in doc/overview.md, but the decoder has no sh1add, sh2add or sh3add, so they raise
+  # an illegal-instruction exception:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/hdl/chisel/src/coralnpu/scalar/Decode.scala#L1340-L1380
+  - Zba
+  # The test stores new instructions to code memory. The ITCM cannot be written by the LSU, which is
+  # also how sail.json describes it, so the store faults:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/hdl/chisel/src/coralnpu/CoreAxi.scala#L388
+  - Zifencei
+  # The testbench has no CLINT or other interrupt source, so the YAML declares no machine interrupts.
+  - InterruptsSm
+  # EBREAK halts the testbench with a fault instead of raising a breakpoint exception.
+  - Sm_inst
+  - Exceptions_Sm
+  # dcsr is readable in M-mode. The debug specification allows access only in Debug Mode.
+  - Sm_csr_insufficient_priv
+  # mstatus.FS and mstatus.VS cannot be Off: a write of 0 sets them to Dirty (Csr.scala legalizeFsVs).
+  # Sail has no setting for this set of states.
+  - Sm_mstatus_sd
+  - Sm_mcsr_access
+  - Sm_F
+  - Sm_VF_M
+  - Sm_V_vset_M
+  - Exceptions_F
+  # Sm_mcsr_walk-00 fails on mstatus.FS and mstatus.VS as above, and Sm_mcsr_walk-01 on mie: MSIE,
+  # MTIE and MEIE are writable, but the YAML declares no machine interrupts. A single file of the
+  # suite cannot be excluded, so all Sm_mcsr_walk files are.
+  - Sm_mcsr_walk
+  # Nonzero vstart, vstart > vl and vill cases: most tests hang or hit an LSU assertion
+  # (Library.scala:347); the rest fail a check.
+  - ExceptionsZve32x
+  - ExceptionsZve32f
+  # With vl = 0, vmv.s.x, vfmv.s.f and the reductions still write element 0 of vd. RVV 1.0 requires
+  # them to leave vd unchanged when vl = 0.
+  - Zve32f-vfmv.s.f
+  - Zve32f-vfredosum.vs
+  - Zve32f-vfredusum.vs
+  - Zve32f-vfredmax.vs
+  - Zve32f-vfredmin.vs
+  - Zve32x-vmv.s.x
+  - Zve32x-vwredsum.vs
+  - Zve32x-vwredsumu.vs
+  # Same vl = 0 issue. These tests are also split in two, and the second part, which holds the
+  # vl = 0 cases, does not fit in the 1 MiB DTCM.
+  - Zve32x-vredand.vs
+  - Zve32x-vredmax.vs
+  - Zve32x-vredmaxu.vs
+  - Zve32x-vredmin.vs
+  - Zve32x-vredminu.vs
+  - Zve32x-vredor.vs
+  - Zve32x-vredsum.vs
+  - Zve32x-vredxor.vs
+
+apt_packages: "liblz4-dev"
+install_script: ".github/scripts/install-coralnpu.sh"
+setup_script: ".github/scripts/setup-coralnpu.sh"

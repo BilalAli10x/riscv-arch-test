@@ -1,0 +1,181 @@
+# yaml-language-server: $schema=https://riscv.github.io/riscv-unified-db/schemas/config_schema.json
+# Coral NPU (Google Research), RvvCoreMiniHighmemAxi, RV32 scalar + FPU + RVV (Zve32f).
+# Source references are to https://github.com/google-coral/coralnpu, hdl/chisel/src/coralnpu/.
+# Vector set from the Spike ISA string Coral uses (third_party/spike.BUILD):
+# zve32f_zvl128b_zvfbfmin_zvfbfwma, VLEN 128 (Parameters.scala rvvVlen), ELEN 32.
+---
+$schema: config_schema.json#
+kind: architecture configuration
+type: fully configured
+name: coralnpu-rv32imf-zve32f
+description: Coral NPU RvvCoreMini (highmem) - RV32IMF + Zve32f/Zvl128b + Zba/Zbb/Zfbfmin, M-mode only
+implemented_extensions:
+  - { name: I, version: "= 2.1" }
+  - { name: M, version: "= 2.0" }
+  - { name: Zmmul, version: "= 1.0.0" }
+  - { name: F, version: "= 2.2.0" }
+  - { name: Zba, version: "= 1.0.0" }
+  - { name: Zbb, version: "= 1.0.0" }
+  - { name: Zfbfmin, version: "= 1.0.0" }
+  - { name: Zicclsm, version: "= 1.0.0" }
+  - { name: Zicsr, version: "= 2.0" }
+  - { name: Zifencei, version: "= 2.0" }
+  - { name: Zve32x, version: "= 1.0.0" }
+  - { name: Zve32f, version: "= 1.0.0" }
+  - { name: Zvl32b, version: "= 1.0.0" }
+  - { name: Zvl64b, version: "= 1.0.0" }
+  - { name: Zvl128b, version: "= 1.0.0" }
+  - { name: Zvfbfmin, version: "= 1.0.0" }
+  - { name: Zvfbfwma, version: "= 1.0.0" }
+  - { name: Sm, version: "= 1.12.0" }
+params:
+  MXLEN: 32
+  PHYS_ADDR_WIDTH: 32
+  NON_STANDARD_EXTENSION_IMPLEMENTED: true # Csr.scala:334 misa sets bit 23 (X)
+  MISA_CSR_IMPLEMENTED: true
+  MUTABLE_MISA_M: false # Csr.scala:338 misa is RegInit, never written
+  MUTABLE_MISA_F: false
+  M_MODE_ENDIANNESS: little
+  TRAP_ON_ECALL_FROM_M: true
+  TRAP_ON_EBREAK: true
+  TRAP_ON_UNIMPLEMENTED_INSTRUCTION: true
+  TRAP_ON_RESERVED_INSTRUCTION: true
+  TRAP_ON_UNIMPLEMENTED_CSR: true
+  TRAP_ON_ILLEGAL_WLRL: false
+  REPORT_VA_IN_MTVAL_ON_BREAKPOINT: false # FaultManager.scala:138 mtval 0 for ebreak
+  REPORT_VA_IN_MTVAL_ON_LOAD_MISALIGNED: false # misaligned load/store handled in hardware (Zicclsm)
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_MISALIGNED: false
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_MISALIGNED: true # FaultManager.scala:145-146 jal/jalr target
+  REPORT_VA_IN_MTVAL_ON_LOAD_ACCESS_FAULT: true # FaultManager.scala:141 memory_fault addr
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_ACCESS_FAULT: true # FaultManager.scala:142
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_ACCESS_FAULT: false # FaultManager.scala:150 mtval 0
+  REPORT_ENCODING_IN_MTVAL_ON_ILLEGAL_INSTRUCTION: true # FaultManager.scala:148 undef inst
+  MTVAL_WIDTH: 32
+  MISALIGNED_LDST: true # Zicclsm, listed in Spike ISA string (third_party/spike.BUILD)
+  MISALIGNED_LDST_EXCEPTION_PRIORITY: low
+  MISALIGNED_MAX_ATOMICITY_GRANULE_SIZE: 0
+  MISALIGNED_SPLIT_STRATEGY: custom # ASSUMED, not checked in RTL
+  VENDOR_ID_BANK: 8 # Csr.scala:345 mvendorid = 0x426 -> bank 8, offset 0x26
+  VENDOR_ID_OFFSET: 0x26
+  MARCHID_IMPLEMENTED: false # Csr.scala:348 marchid reads 0
+  MIMPID_IMPLEMENTED: false # Csr.scala:349 mimpid reads 0
+  MTVEC_MODES: [0] # Csr.scala:591 mode bits forced to 0
+  MTVEC_ACCESS: rw
+  MTVEC_ILLEGAL_WRITE_BEHAVIOR: custom # base written, mode forced to direct
+  MTVEC_BASE_ALIGNMENT_DIRECT: 4
+  # Interrupts: the RTL has MEIE/MSIE/MTIE (Csr.scala:651, mie mask 0x888), but Coral has no CLINT
+  # and its Verilator testbench has no memory behind the AXI manager, so ACT setup code that writes
+  # MTIMECMP takes a store access fault and loops. Declared not implemented until the testbench
+  # gets a CLINT model; interrupt and mie tests are out of scope for this config.
+  MEI_INTR_IMPL: false
+  MSI_INTR_IMPL: false
+  MTI_INTR_IMPL: false
+  WFI_U_MODE: false
+  WFI_FINITE: false
+  PRECISE_SYNCHRONOUS_EXCEPTIONS: true
+  PMA_GRANULARITY: 2
+  MSTATUS_FS_LEGAL_VALUES: [0, 1, 2, 3] # Csr.scala:353,613 fs register, written by csrw
+  HW_MSTATUS_FS_DIRTY_UPDATE: precise # ASSUMED, Csr.scala:613 float_dirty_event
+  # Vector params
+  MSTATUS_VS_LEGAL_VALUES: [0, 1, 2, 3] # Csr.scala:354 vs register
+  HW_MSTATUS_VS_DIRTY_UPDATE: precise # ASSUMED
+  VLEN: 128 # Parameters.scala rvvVlen
+  ELEN: 32
+  SEW_MIN: 8
+  VECTOR_LS_INDEX_MAX_EEW: "32"
+  LEGAL_VSTART: "1_stride"
+  VILL_SET_ON_RESERVED_VTYPE: true # Decode.scala:609-651 vill checked at dispatch
+  RVV_VL_WHEN_AVL_LT_DOUBLE_VLMAX: VLMAX # matches sail.json vl_use_ceil false
+  VSSTATUS_VS_EXISTS: false # no S/H mode
+  # The values below are ASSUMED, not checked in RTL. Most cover trap and fault-only-first
+  # corner cases that the unprivileged suites run here do not reach.
+  FOLLOW_VTYPE_RESET_RECOMMENDATION: false
+  SUPPORT_FRACTIONAL_LMUL_BEYOND_REQUIRED: "no_unrequired_supported"
+  RESERVED_VSET_X0X0_VILL_SET: never
+  RESERVED_VSET_X0X0_VLMAX_CHANGE: "always"
+  VECTOR_FF_UPDATE_PAST_TRIM: "update_none"
+  VECTOR_FF_SEG_EXCEPTION_PARTIAL_LOAD: custom
+  VECTOR_FF_NO_EXCEPTION_TRIM: false
+  VECTOR_LS_MISALIGNED_LEGAL: false
+  VECTOR_LS_WHOLEREG_MISALIGNED_LEGAL: false
+  VECTOR_LOAD_PAST_TRAP: false
+  VECTOR_LOAD_SEG_FF_OVERWRITE_ELEMENTS_AFTER_FAULT: "no_overwrite"
+  VECTOR_LS_SEG_PARTIAL_ACCESS: true
+  VFREDUSUM_NAN: "no_change"
+  VFREDUSUM_NODE_ROUNDING_BEHAVIOR: "SEW_precision"
+  VFREDUSUM_INACTIVE_NODE_ELEMENT_BEHAVIOR: "additive_identity"
+  VFREDUSUM_FINAL_NODE_ELEMENT_BEHAVIOR: "additive_identity"
+  IMPRECISE_VECTOR_TRAP_SETTABLE: false
+  MCOUNTINHIBIT_IMPLEMENTED: false # no mcountinhibit CSR in Csr.scala
+  NUM_PMP_ENTRIES: 0
+  CONFIG_PTR_ADDRESS: 0
+  HPM_COUNTER_EN:
+    [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]
+  MCOUNTENABLE_EN:
+    [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]
