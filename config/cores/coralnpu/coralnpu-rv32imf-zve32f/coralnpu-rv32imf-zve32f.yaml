@@ -74,9 +74,12 @@ params:
   WFI_FINITE: false
   PRECISE_SYNCHRONOUS_EXCEPTIONS: true
   PMA_GRANULARITY: 2
+  # The hardware really supports {1, 2, 3}: a write of 0 becomes 3 (Csr.scala legalizeFsVs, intentional).
+  # Kept at [0, 1, 2, 3] because Sail cannot model that set; the affected suites are excluded in ci.yaml.
   MSTATUS_FS_LEGAL_VALUES: [0, 1, 2, 3] # Csr.scala:353,613 fs register, written by csrw
   HW_MSTATUS_FS_DIRTY_UPDATE: precise # ASSUMED, Csr.scala:613 float_dirty_event
   # Vector params
+  # Same as FS: really {1, 2, 3}, kept at [0, 1, 2, 3] for Sail (see ci.yaml).
   MSTATUS_VS_LEGAL_VALUES: [0, 1, 2, 3] # Csr.scala:354 vs register
   HW_MSTATUS_VS_DIRTY_UPDATE: precise # ASSUMED
   VLEN: 128 # Parameters.scala rvvVlen

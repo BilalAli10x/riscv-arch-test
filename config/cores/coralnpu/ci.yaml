@@ -20,13 +20,21 @@ exclude_extensions:
   - Zifencei
   # The testbench has no CLINT or other interrupt source, so the YAML declares no machine interrupts.
   - InterruptsSm
-  # EBREAK halts the testbench with a fault instead of raising a breakpoint exception.
+  # EBREAK halts the testbench with a fault instead of raising a breakpoint exception. This is an
+  # intentional Coral choice (EBREAK is its test-end signal): Coral's own Spike patch makes ebreak exit:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/third_party/spike/0002-Coral-Deviations.patch
   - Sm_inst
   - Exceptions_Sm
   # dcsr is readable in M-mode. The debug specification allows access only in Debug Mode.
+  # Coral's Spike and MPACT patches do not copy this, so it looks like a real deviation.
   - Sm_csr_insufficient_priv
   # mstatus.FS and mstatus.VS cannot be Off: a write of 0 sets them to Dirty (Csr.scala legalizeFsVs).
-  # Sail has no setting for this set of states.
+  # This is an intentional, legal WARL choice: Coral patches both of its reference models to match it:
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/third_party/spike/0009-Fix-Zvt-and-CoralNPU-mstatus-alignment.patch
+  # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/third_party/patches/mpact_riscv_mstatus_vs.patch
+  # It cannot be configured: Sail's fs_legal_states/vs_legal_states only offer ExtContext_FourState,
+  # ExtContext_TwoState ({Off, Dirty}) and ExtContext_Off, and none of them is {Initial, Clean, Dirty}
+  # with Off written as Dirty.
   - Sm_mstatus_sd
   - Sm_mcsr_access
   - Sm_F
