@@ -25,9 +25,6 @@ exclude_extensions:
   # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/third_party/spike/0002-Coral-Deviations.patch
   - Sm_inst
   - Exceptions_Sm
-  # dcsr is readable in M-mode. The debug specification allows access only in Debug Mode.
-  # Coral's Spike and MPACT patches do not copy this, so it looks like a real deviation.
-  - Sm_csr_insufficient_priv
   # mstatus.FS and mstatus.VS cannot be Off: a write of 0 sets them to Dirty (Csr.scala legalizeFsVs).
   # This is an intentional, legal WARL choice: Coral patches both of its reference models to match it:
   # https://github.com/google-coral/coralnpu/blob/a53eaab1f191544d3a7e5052b0aeb4722d29aaee/third_party/spike/0009-Fix-Zvt-and-CoralNPU-mstatus-alignment.patch
@@ -45,18 +42,16 @@ exclude_extensions:
   # MTIE and MEIE are writable, but the YAML declares no machine interrupts. A single file of the
   # suite cannot be excluded, so all Sm_mcsr_walk files are.
   - Sm_mcsr_walk
-  # Nonzero vstart, vstart > vl and vill cases: most tests hang or hit an LSU assertion
-  # (Library.scala:347); the rest fail a check.
+  # ExceptionsZve32f checks mstatus.FS/VS Off (see above). In ExceptionsZve32x, vmv<nr>r.v runs with
+  # vill set, which Coral's Spike patch 0009 also does, and vwadd.vv/vwaddu.vv trap when vstart != 0.
   - ExceptionsZve32x
   - ExceptionsZve32f
-  # With vl = 0, vmv.s.x, vfmv.s.f and the reductions still write element 0 of vd. RVV 1.0 requires
-  # them to leave vd unchanged when vl = 0.
-  - Zve32f-vfmv.s.f
+  # With vl = 0, the reductions still write element 0 of vd. RVV 1.0 requires them to leave vd
+  # unchanged when vl = 0.
   - Zve32f-vfredosum.vs
   - Zve32f-vfredusum.vs
   - Zve32f-vfredmax.vs
   - Zve32f-vfredmin.vs
-  - Zve32x-vmv.s.x
   - Zve32x-vwredsum.vs
   - Zve32x-vwredsumu.vs
   # Same vl = 0 issue. These tests are also split in two, and the second part, which holds the
