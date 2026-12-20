@@ -11,10 +11,10 @@ INSTALL_DIR="${1:?Usage: install-coralnpu.sh <install-dir>}"
 mkdir -p "$INSTALL_DIR/bin"
 INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd)"
 
-# google-coral/coralnpu a53eaab plus the read-only-zero mhpmcounter/mhpmevent CSRs and vcsr that
-# the standard M-mode setup needs (BilalAli10x/coralnpu, branch act4-mmode).
-CORALNPU_REPO="https://github.com/BilalAli10x/coralnpu.git"
-CORALNPU_COMMIT="3426bfe9ffa19633594dded2bb70cd1c3227e20f"
+# google-coral/coralnpu d9c79ff plus the read-only-zero mhpmcounter/mhpmevent CSRs and vcsr that
+# the standard M-mode setup needs (BilalAli10x/coralnpu, branch act4-mmode-up).
+CORALNPU_REPO="${CORALNPU_REPO:-https://github.com/BilalAli10x/coralnpu.git}"
+CORALNPU_COMMIT="${CORALNPU_COMMIT:-cdf250e53cca510f60aac7496fa079ce12667c71}"
 BAZELISK_VERSION="v1.27.0"
 TARGET="//tests/verilator_sim:rvv_core_mini_highmem_axi_sim"
 
